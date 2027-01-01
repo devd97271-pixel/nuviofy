@@ -168,7 +168,17 @@ static void *buscar(void *arg) {
   else consulta[0] = 0;
   corpo = consulta[0] ? rede_baixar(consulta, 15) : NULL;
 #else
-  corpo = rede_baixar_com(consulta, 15, cabs);
+  // Nuvio Arc's request first (POST, x-imdb-client-name); the older GET stays as fallback.
+  { static const char *const cabsArc[] = {
+      "Content-Type: application/json", "x-imdb-client-name: nuvio-tv", NULL };
+    char pedido[512];
+    snprintf(pedido, sizeof pedido,
+      "{\"query\":\"query TitleTrailer($id: ID!) { title(id: $id) { primaryVideos(first: 1) "
+      "{ edges { node { name { value } playbackURLs { url videoMimeType videoDefinition } } } } } }\","
+      "\"variables\":{\"id\":\"%s\"}}", imdb);
+    corpo = rede_postar("https://api.graphql.imdb.com/", 8, cabsArc, pedido);
+    if (corpo && !strstr(corpo, "playbackURLs")) { free(corpo); corpo = NULL; }
+    if (!corpo) corpo = rede_baixar_com(consulta, 15, cabs); }
 #endif
   memset(&lida, 0, sizeof lida);
   snprintf(lida.nome, sizeof lida.nome, "Trailer");
