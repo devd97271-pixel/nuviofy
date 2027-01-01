@@ -1,4 +1,8 @@
 void servidores_esquecer_todos(void);   // servidores.c: wipe every profile's token
+#include "dados.h"
+#ifndef NV_SUPABASE_URL
+#define NV_SUPABASE_URL ""
+#endif
 #include "sync.h"
 #include <time.h>
 #include "sessao.h"
@@ -2101,6 +2105,23 @@ int sync_editar_addon(const char *de, const char *para, const char *nome) {
   int perfil = perfis_ativo(), perfilAddons = perfis_ativo_addons(), n, ne, i, k;
   unsigned geracao = contacache_geracao();
   int donoLista = addons_perfil_da_lista();
+  if (!NV_SUPABASE_URL[0]) {   // guest build: keep added add-ons on this TV (adding only)
+    extern void desc_repetir(void);
+    char *velho, *tudo;
+    size_t t;
+    if (!para || de) return SYNC_ADD_INVALIDO;
+    if (!addons_adicionar(nome && *nome ? nome : "Addon", para)) return SYNC_ADD_INVALIDO;
+    velho = dados_ler("addons.txt");
+    t = (velho ? strlen(velho) : 0) + strlen(para) + 128;
+    if ((tudo = malloc(t))) {
+      snprintf(tudo, t, "%s%.80s\t%s\n", velho ? velho : "", nome && *nome ? nome : "Addon", para);
+      dados_gravar("addons.txt", tudo);
+      free(tudo);
+    }
+    free(velho);
+    desc_repetir();
+    return SYNC_ADD_OK;
+  }
   if (!sessao_logada() || (donoLista && donoLista != perfil)) return SYNC_ADD_SEM_CONTA;
   memset(&nova, 0, sizeof nova);
   snprintf(nova.a.nome, sizeof nova.a.nome, "%s", nome && *nome ? nome : "Addon");
