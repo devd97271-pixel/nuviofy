@@ -4585,6 +4585,12 @@ static void avisoCertPasso(float dt) {
   avisos_modo_seguro(id, i18n("Conexão segura"), texto);
 }
 
+// Build without an account server: run as guest instead of stopping at sign-in.
+#ifndef NV_SUPABASE_URL
+#define NV_SUPABASE_URL ""
+#endif
+static int modoConvidado(void) { return !NV_SUPABASE_URL[0]; }
+
 static void perfilAbrirSessao(int antes) {
   uint64_t sessao = perfis_sessao_geracao();
   // All hooks reset live state or reload profile-owned files. They neither
@@ -4783,6 +4789,9 @@ int app_iniciar(const char *dirArte) {
       arranque_etapa("app_iniciar/perfilsel_continuar_ativo");
       perfilsel_continuar_ativo();
     }
+  } else if (modoConvidado()) {
+    tela = TELA_HOME;
+    perfilsel_continuar_ativo();
   } else {
     tela = TELA_LOGIN;
     arranque_etapa("app_iniciar/login_iniciar");
@@ -5821,7 +5830,7 @@ void app_atualizar(float dt, Uint32 agora) {
   // Sessao perdida no meio do uso (renovacao recusada): voltar ao login e a
   // unica saida honesta. Continuar na home mostraria o catalogo de exemplo do
   // pacote como se fosse o da pessoa.
-  if (!sessao_logada()
+  if (!sessao_logada() && !modoConvidado()
 #ifdef NV_LINUX_DESKTOP
       && !uiPreview
 #endif
