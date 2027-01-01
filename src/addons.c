@@ -1,3 +1,4 @@
+#include "dados.h"
 #include "addons.h"
 #include "plugins.h"
 #include "idbase.h"
@@ -4053,7 +4054,9 @@ AddonIdentidadeEstado addons_identidade_estado(const char *id) {
 int addons_carregar(const char *dirArte) {
   int r;
   pthread_mutex_lock(&addonTrava);
-  r = carregarSemTrava(dirArte);
+  { char *meu = dados_ler("addons.txt");   // list saved on this TV wins over the packaged one
+    r = carregarSemTrava(meu ? dados_dir() : dirArte);
+    free(meu); }
   pthread_mutex_unlock(&addonTrava);
   return r;
 }
