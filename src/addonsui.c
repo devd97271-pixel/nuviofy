@@ -1,3 +1,6 @@
+#ifndef NV_SUPABASE_URL
+#define NV_SUPABASE_URL ""
+#endif
 #include "addonsui.h"
 #include "idioma.h"
 #include "descoberta.h"
@@ -410,7 +413,7 @@ static void ok(void) {
   }
   if (foco == 0) {
     if (confRodando) snprintf(aviso, sizeof aviso, "%s", i18n("Conferindo o endereço…"));
-    else if (!sessao_logada()) dizer(SYNC_ADD_SEM_CONTA, NULL);
+    else if (!sessao_logada() && NV_SUPABASE_URL[0]) dizer(SYNC_ADD_SEM_CONTA, NULL);
     else pedirEndereco();
   }
   else if (foco == n + PRIMEIRO) sincronizar();
