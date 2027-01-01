@@ -20,6 +20,7 @@ jobs:
           bash tools/android/deps.sh armeabi-v7a arm64-v8a
           NUVIO_APK_LITE=1 NUVIO_RUST_MKVCORE=0 bash tools/android.sh --debug-only
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: apk
           path: build/android/*.apk
