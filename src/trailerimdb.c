@@ -141,6 +141,23 @@ static int escolher(const char *json, Entrada *e) {
   return e->n ? e->alt[0] : 0;
 }
 
+int trailerimdb_serie = 0;   // set by the title page; used only for "tmdb:" ids
+
+// "tmdb:123" (some catalog add-ons) -> "tt...". 0 = not found.
+static int paraTt(const char *id, char *tt, size_t tam) {
+  extern const char *desc_chave_tmdb_reserva(void);
+  const char *chave;
+  char url[256], *corpo;
+  if (!strncmp(id, "tt", 2)) { snprintf(tt, tam, "%s", id); return 1; }
+  chave = desc_chave_tmdb_reserva();
+  tt[0] = 0;
+  if (!chave || !chave[0]) return 0;
+  snprintf(url, sizeof url, "https://api.themoviedb.org/3/%s/%ld/external_ids?api_key=%s",
+           trailerimdb_serie ? "tv" : "movie", atol(id + 5), chave);
+  if ((corpo = rede_baixar(url, 8))) { js_texto(corpo, NULL, "imdb_id", tt, tam); free(corpo); }
+  return !strncmp(tt, "tt", 2);
+}
+
 static void *buscar(void *arg) {
   char imdb[16];
   char consulta[512];
@@ -154,10 +171,12 @@ static void *buscar(void *arg) {
   Entrada *e;
   snprintf(imdb, sizeof imdb, "%s", (const char *)arg);
   free(arg);
+  char tt[16];
+  if (!paraTt(imdb, tt, sizeof tt)) tt[0] = 0;   // empty id: IMDb answers with no video
   // %7B = {  %22 = "  %28 = (  %29 = )  %3A = :  %7D = }
   snprintf(consulta, sizeof consulta,
     "https://api.graphql.imdb.com/?query=%%7Btitle%%28id%%3A%%22%s%%22%%29%%7BprimaryVideos%%28first%%3A1%%29%%7Bedges%%7Bnode%%7Bname%%7Bvalue%%7DplaybackURLs%%7Burl%%20videoMimeType%%20videoDefinition%%7D%%7D%%7D%%7D%%7D%%7D",
-    imdb);
+    tt);
 #ifdef __EMSCRIPTEN__
   // SAMSUNG (#136): the browser does not let us set the Referer and the API does not send
   // CORS to a wgt, the same query goes through the recommendations service, which returns the
@@ -175,7 +194,7 @@ static void *buscar(void *arg) {
     snprintf(pedido, sizeof pedido,
       "{\"query\":\"query TitleTrailer($id: ID!) { title(id: $id) { primaryVideos(first: 1) "
       "{ edges { node { name { value } playbackURLs { url videoMimeType videoDefinition } } } } } }\","
-      "\"variables\":{\"id\":\"%s\"}}", imdb);
+      "\"variables\":{\"id\":\"%s\"}}", tt);
     corpo = rede_postar("https://api.graphql.imdb.com/", 8, cabsArc, pedido);
     if (corpo && !strstr(corpo, "playbackURLs")) { free(corpo); corpo = NULL; }
     if (!corpo) corpo = rede_baixar_com(consulta, 15, cabs); }
@@ -206,7 +225,7 @@ void trailerimdb_pedir(const char *imdb) {
   Entrada *e;
   pthread_t f;
   char *arg;
-  if (!imdb || strncmp(imdb, "tt", 2)) return;
+  if (!imdb || (strncmp(imdb, "tt", 2) && strncmp(imdb, "tmdb:", 5))) return;
   trancar();
   e = reservar(imdb);
   if (!e->respondeu && !e->emVoo && lerDisco(e)) e->respondeu = 1;
