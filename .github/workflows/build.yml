@@ -18,6 +18,7 @@ jobs:
         run: |
           echo "NUVIO_SUPABASE_URL=https://api.nuvio.tv" >> local.properties
           echo "NUVIO_SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN" >> local.properties
+          echo "TV_LOGIN_WEB_BASE_URL=https://nuvio.tv/tv-login" >> local.properties
       - name: Build
         run: |
           export JAVA_HOME=$JAVA_HOME_17_X64
