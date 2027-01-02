@@ -2243,6 +2243,7 @@ static void pedidosAdiados(void) {
   if (ci && parental_e_de(ci->imdb)) parental_soltar();
   if (trailer_suportado() && ci && ci->imdb[0]) {
     trailerapple_pedir(ci->imdb, ci->titulo, ci->meta, ehSerie());
+    { extern int trailerimdb_serie; trailerimdb_serie = ehSerie(); }
     if (!trailerfonte_tizen() || trailerfonte_imdb_tizen()) trailerimdb_pedir(ci->imdb);
   }
 }
